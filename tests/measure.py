@@ -30,10 +30,9 @@ def run_lab(browser):
     ))
     page = browser.pages[0]
     page.set_default_timeout(6000)
-    alerts = []
     requests = []
     page.on("request", lambda request: requests.append(request))
-    page.on("dialog", lambda dialog: (alerts.append(dialog.message), dialog.accept()))
+    warning = page.locator("phishing-form-warning dialog[open]")
     page.goto(LAB + "/")
     form = read_forms(page)[0]
     assert set(form["destinationOrigins"]) == {LAB, "http://localhost:8765"}
@@ -53,19 +52,20 @@ def run_lab(browser):
         page.get_by_label("Practice password").fill("demo-only")
         if label == "Direct lookalike destination":
             page.locator("form").evaluate("form => form.action = 'https://paypa1.example/'")
-        alerts.clear()
         requests.clear()
         page.get_by_role("button", name=button).click()
+        page.wait_for_load_state()
+        blocked = warning.count() == 1
         posts = [request for request in requests if request.method == "POST"]
         if reason:
-            passed = len(alerts) == 1 and reason in alerts[0] and not posts
+            passed = blocked and reason in warning.inner_text() and not posts
         else:
-            passed = not alerts and len(posts) == 1 and not posts[0].post_data and (
+            passed = not blocked and len(posts) == 1 and not posts[0].post_data and (
                 page.locator("body").inner_text() == "Demo submission reached the local server."
             )
         observations.append({
             "case": label, "expected": "blocked" if reason else "allowed",
-            "observed": "blocked" if alerts else "allowed" if posts else "unknown",
+            "observed": "blocked" if blocked else "allowed" if posts else "unknown",
             "posts": len(posts), "passed": passed,
         })
     return observations
@@ -103,7 +103,7 @@ def observe_public_pages(chromium):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--live", action="store_true", help="Observe the three listed public login pages with GET/HEAD only.")
+    parser.add_argument("--live", action="store_true", help="Observe the listed public login pages with GET/HEAD only.")
     parser.add_argument("--date", required=True, help="Observation date in YYYY-MM-DD format.")
     args = parser.parse_args()
     with sync_playwright() as playwright:

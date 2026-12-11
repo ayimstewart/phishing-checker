@@ -1,90 +1,88 @@
 # Phishing Form Checker
 
-A Chrome Manifest V3 extension that checks password-form destinations for lookalikes, unexpected origins, and redirect indicators. Use the toolbar popup for a one-time inspection, or enable blocking for an HTTPS hostname you choose.
+A Chrome extension that checks where a password form is about to send your password, and stops the submission when something looks wrong.
 
-[Excel test results](https://ayimstewart.github.io/phishing-checker/) · [Extension release](https://github.com/ayimstewart/phishing-checker/releases/latest) · [Update plan](ROADMAP.md) · [Related projects](RESEARCH.md) · [Privacy](PRIVACY.md)
+It catches lookalike domains (`paypa1.example`), forms that post to a different site, hidden redirect parameters, unencrypted HTTP, and pages reached through redirect chains. It never reads what you type.
 
-## Install and use
+![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-2b59c3) ![Browser tests: 7 of 7 passing](https://img.shields.io/badge/browser%20tests-7%2F7%20passing-0f7b5f) ![No network requests](https://img.shields.io/badge/network%20requests-none-14213d)
 
-1. Download the extension ZIP from the [latest GitHub release](https://github.com/ayimstewart/phishing-checker/releases/latest) and extract it. From a repository checkout, use the `extension` folder directly.
-2. In Chrome, open `chrome://extensions`, turn on **Developer mode**, and choose **Load unpacked**. Select the folder containing `manifest.json`. If you already loaded the project folder, click **Reload** and confirm version **1.2.1**.
-3. Open a web page. From Chrome’s Extensions menu, click **Phishing Form Checker**, then **Check this page** to see password-form destinations and matched rules.
-4. To enable submission blocking for the current HTTPS hostname, choose **Enable on this site**, accept Chrome’s site permission prompt, and reload the web page. Use **Disable on this site** in the same popup to turn protection off.
+[Project page](https://ayimstewart.github.io/phishing-checker/) · [Download the latest release](https://github.com/ayimstewart/phishing-checker/releases/latest) · [Privacy](PRIVACY.md) · [Roadmap](ROADMAP.md)
 
-The extension checks field types and URLs inside the browser. Both demos omit the practice field's `name` attribute, so the browser leaves its value out of the request. The lookalike hostname in the practice buttons appears only in a query parameter.
+| Check any page from the toolbar | Blocked before the password leaves |
+|---|---|
+| <img src="docs/screenshots/popup-risky.png" width="320" alt="Popup warning not to enter a password: the form sends to another origin and points to the lookalike host paypa1.example"> | <img src="docs/screenshots/02-lookalike-blocked.png" width="480" alt="In-page dialog titled Submission blocked, naming the form destination and the lookalike host paypa1.example"> |
 
-## Try the private HTTPS lab
+## What it checks
 
-1. Install or reload **Phishing Form Checker** using the steps above. Submission blocking is already enabled for the practice sites.
-2. Open the [Password Form Safety Lab](https://password-form-safety-lab.remotecycle19.chatgpt.site/) in that same browser. Use the ChatGPT account that owns the site if prompted. The practice field already contains `demo-only`.
-3. Try **Normal submission** to see the confirmation page. Return to the test form and click **Different-origin destination** or **Lookalike redirect hint** to see a warning. The **Load the form through two redirects** link tests the redirect-count rule when followed by **Normal submission**.
+| Rule | Example that triggers it |
+|---|---|
+| Lookalike hostname on the page or the form destination | `paypa1.com`, `g00gle.com`, `micr0soft.com` |
+| Form posts to a different origin than the page | Page on `bank.example`, form sends to `collect.example` |
+| Redirect parameter points somewhere else | `?next=https://paypa1.example/` in the page or form URL |
+| Form destination uses plain HTTP | `action="http://…"` on anything other than localhost |
+| Page was reached through two or more redirects | Link-shortener chains often used in phishing emails |
 
-The hosted demo uses its own HTTPS origin and needs no local server. Its source is in `https-lab/worker/index.js`.
+Each check is a few lines in [`extension/rules.js`](extension/rules.js). The same rules power both the toolbar check and the submission blocker.
 
-## Run the local lab
+## How it works
 
-1. Open a terminal in this project folder. On Windows, run `py .\lab\server.py`. On macOS or Linux, run `python3 lab/server.py`. Leave the terminal open. The server uses Python's standard library.
-2. Install or reload **Phishing Form Checker** using the steps above.
-3. Enter `http://127.0.0.1:8765/` in Chrome and run the checks below. Press `Ctrl+C` in the terminal when you finish.
+1. **Toolbar check.** Opening the popup inspects every visible password form on the current tab. It resolves each submit button's real destination, including per-button `formaction` overrides.
+2. **Submission blocking.** Turn on **Block risky submissions** for an HTTPS site. The extension asks Chrome for access to that one site only. It then checks each password-form submission before it leaves the page. If a rule matches, it cancels the submission and shows an accessible in-page dialog. The dialog names the destination and the reason.
+3. **Nothing leaves your browser.** The extension identifies password fields by type and never reads their values. It sends no network requests, includes no analytics, and loads no remote code.
 
-On the Windows workstation where this project was built, the existing Playwright browser can also load the extension in an isolated profile. With the server running, open a second PowerShell window in this project folder and run the following.
+## Install
+
+1. Download the ZIP from the [latest release](https://github.com/ayimstewart/phishing-checker/releases/latest) and extract it, or clone this repository.
+2. Open `chrome://extensions`, turn on **Developer mode**, and choose **Load unpacked**. Select the `extension` folder.
+3. Pin **Phishing Form Checker** and click it on any page with a sign-in form.
+
+## Try it on the practice lab
+
+The lab is a local page with three submit buttons: one safe, one cross-origin, and one lookalike redirect.
 
 ```powershell
-$browser = Join-Path $env:LOCALAPPDATA 'ms-playwright\chromium-1234\chrome-win64\chrome.exe'
-$profile = Join-Path $env:LOCALAPPDATA 'PhishingCheckerLab\profile'
-$extension = (Resolve-Path .\extension).Path
-& $browser "--user-data-dir=$profile" "--load-extension=$extension" --no-first-run 'http://127.0.0.1:8765/'
+py .\lab\server.py        # macOS/Linux: python3 lab/server.py
 ```
 
-For the hosted demo, use its HTTPS address in the command and skip starting the local server.
+Open `http://127.0.0.1:8765/` with the extension loaded. Blocking is always on for the lab. Type any made-up value and try each button. The practice field has no `name`, so the browser never sends its value.
 
-## Test the extension
-
-Reopen the indicated address before each check. Type `demo-only` in the practice field.
-
-| Address | Button | Expected result |
+| Open | Click | Result |
 |---|---|---|
-| `http://127.0.0.1:8765/` | Normal submission | The browser displays `Demo submission reached the local server.` The terminal logs `POST /done` with status `200`. |
-| `http://127.0.0.1:8765/` | Different-origin destination | The extension blocks the submission and identifies `http://localhost:8765` as a different origin. |
-| `http://127.0.0.1:8765/` | Lookalike redirect hint | The extension blocks the submission and identifies `paypa1.example`. |
-| `http://127.0.0.1:8765/?next=https%3A%2F%2Fpaypa1.example%2F` | Normal submission | The extension blocks the submission based on the hint in the page URL. |
-| `http://127.0.0.1:8765/start` | Normal submission | The terminal logs two `302` responses. The extension blocks the submission because the browser counted two redirects. |
-| `http://127.0.0.1:8765/?next=%2Fdone` | Normal submission | The submission succeeds because the redirect hint points to the same origin. |
+| `/` | Normal submission | Allowed: `Demo submission reached the local server.` |
+| `/` | Different-origin destination | Blocked: sends to `http://localhost:8765` |
+| `/` | Lookalike redirect hint | Blocked: lookalike redirect host `paypa1.example` |
+| `/?next=https%3A%2F%2Fpaypa1.example%2F` | Normal submission | Blocked: hint in the page URL |
+| `/start` | Normal submission | Blocked: two redirects before the page loaded |
+| `/?next=%2Fdone` | Normal submission | Allowed: redirect stays on the same origin |
 
-An origin consists of the URL's scheme, host, and port. Even on the same computer, `127.0.0.1` and `localhost` are different hosts. [MDN URL origin](https://developer.mozilla.org/en-US/docs/Web/API/URL/origin)
+A hosted copy of the lab runs from [`https-lab/worker/index.js`](https-lab/worker/index.js).
 
-The seven controlled browser checks produced five blocked attempts with no `POST` and two allowed submissions with empty bodies. Read-only visits to GitHub, WordPress.org, and PyPI found one visible same-origin password form each. The source and observations are in [the browser test runner](tests/measure.py) and [the raw results](docs/results.json). Public-page requests were limited to `GET` and `HEAD`, and the test submitted no credentials.
+## Tested results
 
-Open [the results workbook](docs/phishing-checker-results.xlsx) in Excel and change **Lab filter** on the **Overview** tab. The native chart updates from the test data. The **Lab tests** and **Public pages** tabs contain the source observations.
+[`tests/measure.py`](tests/measure.py) loads the real extension in Chromium with Playwright and runs seven controlled submissions. Five are blocked with no `POST` sent, and two are allowed with empty bodies. Read-only visits to GitHub, WordPress.org and PyPI each found one same-origin password form with no warnings.
 
-With Python and Playwright installed, stop the local server and run `python tests/measure.py --date YYYY-MM-DD` to repeat the local tests. Add `--live` to repeat the read-only observations. The runner writes `docs/results.json`. On Windows with desktop Excel installed, run `./tools/build_excel.ps1` in PowerShell to refresh the workbook and its preview. [Playwright installation](https://playwright.dev/python/docs/intro)
+```powershell
+py -m pip install playwright
+py tests/measure.py --date 2026-12-11          # add --live for the read-only public-page check
+```
 
-### Successful local submission
+Raw output is in [`docs/results.json`](docs/results.json). The [Excel workbook](docs/phishing-checker-results.xlsx) charts the results. `tools/build_excel.ps1` rebuilds it on Windows with desktop Excel.
 
-![The lab server confirms that the normal submission reached it](docs/screenshots/01-normal-submission.jpg)
+## Limits
 
-### Blocked lookalike redirect hint
+- It covers standard HTML form submissions. Sign-ins sent by JavaScript (`fetch`, XHR) are not intercepted.
+- The lookalike check uses digit-for-letter swaps against a short brand list. Unicode confusables and Public Suffix List matching are on the [roadmap](ROADMAP.md).
+- Legitimate single sign-on providers post to another origin and will trigger the origin rule. An allow-list per site is planned.
+- Chrome can hide cross-origin redirects from the redirect count. Servers may also ignore redirect hints.
 
-![The extension cancels the submission and names the lookalike host paypa1.example](docs/screenshots/02-lookalike-blocked.jpg)
+## Project layout
 
-## Project files
+```
+extension/   manifest, rules.js (detection), checker.js (blocking + dialog), popup
+lab/         local practice page and Python server (standard library only)
+https-lab/   hosted practice page as a Cloudflare-style worker
+tests/       Playwright browser test runner
+docs/        GitHub Pages site, results JSON, Excel workbook, screenshots
+```
 
-- `extension/manifest.json` tells Chrome where and when to run the content script.
-- `extension/rules.js` resolves form destinations and checks redirect hints. `extension/checker.js` cancels flagged submissions when protection is active.
-- `extension/popup.html` and `extension/popup.js` provide the page check and per-site settings.
-- `lab/index.html` provides the practice form and button-specific destinations.
-- `lab/server.py` serves the form, produces the two-hop redirect, and acknowledges a successful submission.
-
-## Troubleshooting and limits
-
-- If Chrome reports a missing manifest, select the `extension` folder directly. After a code change, reload the extension card and refresh the lab page.
-- If the page is unreachable, check that Python is still running and use `127.0.0.1` in the address bar. Try `python .\lab\server.py` on Windows if the `py` launcher is unavailable.
-- If the redirect count warning disappears after a refresh, reopen `/start` to repeat the chain.
-- The extension covers standard HTML submissions on the matching top-level pages. Independently sent requests fall outside this coverage. A redirect hint may be ignored by the server, and the browser can omit cross-origin redirects from navigation timing. A legitimate sign-in provider can trigger the origin rule. [MDN submit event](https://developer.mozilla.org/en-US/docs/Web/API/HTMLFormElement/submit_event) · [MDN redirect count](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceNavigationTiming/redirectCount)
-
-## Downloads and references
-
-- [Python downloads](https://www.python.org/downloads/) and [local HTTP server reference](https://docs.python.org/3/library/http.server.html)
-- [Google Chrome download](https://www.google.com/chrome/) and [Chrome extension setup tutorial](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world)
-- [Chrome content scripts](https://developer.chrome.com/docs/extensions/reference/manifest/content-scripts) and [URL match patterns](https://developer.chrome.com/docs/extensions/develop/concepts/match-patterns)
-- [MDN JavaScript lessons](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting)
+Related open-source work is listed in [RESEARCH.md](RESEARCH.md). Report issues in the [issue tracker](https://github.com/ayimstewart/phishing-checker/issues).

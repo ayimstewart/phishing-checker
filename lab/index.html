@@ -1,18 +1,33 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Local form lab</title>
-<h1>Local form lab</h1>
-<p>Type a made-up value such as demo-only.</p>
-<form action="/done" method="post" autocomplete="off">
-  <label>Practice password <input type="password" required></label>
-  <p><button type="submit">Normal submission</button></p>
-  <p><button type="submit" formaction="http://localhost:8765/done">
-    Different-origin destination
-  </button></p>
-  <p><button type="submit"
-    formaction="/done?next=https%3A%2F%2Fpaypa1.example%2F">
-    Lookalike redirect hint
-  </button></p>
-</form>
+<style>
+  :root { font: 16px/1.55 system-ui, sans-serif; color: #14213d; background: #f3f5f7; }
+  body { margin: 0; }
+  main { max-width: 40rem; margin: clamp(2rem, 9vh, 6rem) auto; padding: clamp(1.5rem, 5vw, 2.5rem); background: #fff; border: 1px solid #d5dce3; border-top: 5px solid #0f7b5f; border-radius: 14px; }
+  h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 2.4rem); letter-spacing: -.03em; line-height: 1.1; }
+  p { color: #3d4a5c; }
+  label { display: grid; gap: .4rem; font-weight: 650; }
+  input, button { font: inherit; }
+  input { max-width: 14rem; padding: .55rem .75rem; border: 1px solid #8a97a8; border-radius: 8px; }
+  .actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.2rem; }
+  button { padding: .6rem .9rem; font-weight: 650; border-radius: 8px; border: 1px solid #8a97a8; background: #f3f5f7; color: inherit; cursor: pointer; }
+  button:first-child { background: #0f7b5f; border-color: #0f7b5f; color: #fff; }
+  :focus-visible { outline: 3px solid #2b59c3; outline-offset: 3px; }
+</style>
+<main>
+  <h1>Local form lab</h1>
+  <p>Type a made-up value such as <code>demo-only</code>, then try each button. The field has no <code>name</code>, so its value is never sent.</p>
+  <form action="/done" method="post" autocomplete="off">
+    <label>Practice password <input type="password" required></label>
+    <div class="actions">
+      <button type="submit">Normal submission</button>
+      <button type="submit" formaction="http://localhost:8765/done">Different-origin destination</button>
+      <button type="submit" formaction="/done?next=https%3A%2F%2Fpaypa1.example%2F">Lookalike redirect hint</button>
+    </div>
+  </form>
+  <p><a href="/start">Load this form through two redirects</a>, then choose Normal submission.</p>
+</main>
 </html>

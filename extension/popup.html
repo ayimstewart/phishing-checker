@@ -8,19 +8,26 @@
   <script src="popup.js" defer></script>
 </head>
 <body>
-  <main>
-    <header>
-      <img src="icons/48.png" width="32" height="32" alt="">
+  <header>
+    <img src="icons/48.png" width="28" height="28" alt="">
+    <div>
       <h1>Phishing Form Checker</h1>
-    </header>
-    <p class="host" id="host">Opening tab…</p>
-    <button type="button" id="check" disabled>Check this page</button>
-    <p id="summary" role="status">Checks password-form destinations in this tab.</p>
-    <ul id="results" hidden></ul>
-    <section aria-labelledby="protection-title">
-      <h2 id="protection-title">Submission protection</h2>
-      <p id="protection-status" role="status"></p>
-      <button type="button" class="secondary" id="toggle" hidden></button>
+      <p class="host" id="host">Opening tab…</p>
+    </div>
+  </header>
+  <main>
+    <section class="verdict" id="verdict" data-state="idle" aria-live="polite">
+      <p class="verdict-title" id="summary">Checking password forms…</p>
+      <p class="verdict-detail" id="detail"></p>
+    </section>
+    <ol id="results" hidden></ol>
+    <button type="button" class="secondary" id="check" disabled>Check again</button>
+    <section class="protection" aria-labelledby="protection-title">
+      <div>
+        <h2 id="protection-title">Block risky submissions</h2>
+        <p id="protection-status" role="status"></p>
+      </div>
+      <button type="button" id="toggle" role="switch" aria-checked="false" aria-labelledby="protection-title" hidden></button>
     </section>
   </main>
 </body>

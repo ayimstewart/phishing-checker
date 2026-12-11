@@ -3,45 +3,139 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Download the native Excel report for Phishing Form Checker browser tests.">
-  <title>Phishing Form Checker | Excel results</title>
+  <title>Phishing Form Checker</title>
+  <meta name="description" content="A Chrome extension that checks where a password form sends your password and blocks lookalike, cross-origin, and redirect-based phishing submissions.">
+  <meta property="og:title" content="Phishing Form Checker">
+  <meta property="og:description" content="Know where your password is going before you press Sign in.">
+  <meta property="og:image" content="https://ayimstewart.github.io/phishing-checker/screenshots/02-lookalike-blocked.png">
+  <meta name="twitter:card" content="summary_large_image">
   <style>
-    :root { color-scheme: light; color: #233b50; background: #f1f5f8; font: 16px/1.55 system-ui, sans-serif; }
+    :root { --ink: #14213d; --muted: #4f5d70; --line: #d5dce3; --base: #f3f5f7; --safe: #0f7b5f; --risk: #b42318; --focus: #2b59c3;
+      color: var(--ink); background: var(--base); font: 17px/1.6 system-ui, sans-serif; }
     * { box-sizing: border-box; }
     body { margin: 0; }
-    .shell { max-width: 57rem; margin: auto; padding: 0 clamp(1rem, 5vw, 3rem); }
-    header { border-bottom: 1px solid #b9cbd6; padding: 1rem 0; font-weight: 650; }
-    main { padding: clamp(2rem, 8vw, 5rem) 0 2rem; }
-    h1 { margin: 0; font-size: clamp(2rem, 6vw, 3.45rem); line-height: 1.08; letter-spacing: -.04em; }
-    p { max-width: 37rem; color: #41596b; }
-    a { color: #24576f; text-underline-offset: .18em; }
-    .download { display: inline-block; margin: .6rem 0 1rem; padding: .65rem 1rem; background: #233b50; border-radius: .45rem; color: white; font-weight: 650; text-decoration: none; }
-    .download:hover { background: #336b87; }
-    :focus-visible { outline: 3px solid #0088bb; outline-offset: 3px; }
-    figure { margin: 1rem 0 1.5rem; padding: clamp(.75rem, 2vw, 1.4rem); background: white; border: 1px solid #b9cbd6; border-radius: .65rem; width: max-content; max-width: 100%; }
-    img { display: block; width: 492px; max-width: 100%; height: auto; }
-    figcaption { margin-top: .75rem; color: #41596b; }
-    footer { display: flex; flex-wrap: wrap; gap: .6rem 1.3rem; }
+    .shell { max-width: 68rem; margin: auto; padding: 0 clamp(1rem, 5vw, 3rem); }
+    nav { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.1rem 0; border-bottom: 1px solid var(--line); }
+    nav a { color: inherit; font-weight: 650; text-decoration: none; }
+    nav .links { display: flex; gap: 1.2rem; font-size: .95rem; }
+    nav .links a { font-weight: 500; color: var(--muted); }
+    a { color: var(--focus); text-underline-offset: .18em; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+    .hero { padding: clamp(3rem, 9vw, 6rem) 0 3rem; }
+    h1 { margin: 0; max-width: 16ch; font-size: clamp(2.3rem, 6.5vw, 4.2rem); line-height: 1.04; letter-spacing: -.045em; }
+    .url { font: 600 .92em ui-monospace, monospace; letter-spacing: -.02em; }
+    .url .swap { color: var(--risk); text-decoration: underline wavy var(--risk); text-underline-offset: .2em; }
+    .lede { max-width: 38rem; margin: 1.3rem 0 1.8rem; font-size: 1.15rem; color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+    .button { display: inline-block; padding: .75rem 1.15rem; border-radius: 10px; font-weight: 650; text-decoration: none; border: 1px solid var(--ink); }
+    .button.primary { background: var(--ink); color: #fff; }
+    .button:not(.primary) { color: var(--ink); background: #fff; border-color: var(--line); }
+
+    .shots { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: 1.5rem; align-items: start; margin: 1rem 0 4rem; }
+    figure { margin: 0; }
+    figure img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); background: #fff; box-shadow: 0 18px 40px rgb(20 33 61 / .12); }
+    figcaption { margin-top: .7rem; color: var(--muted); font-size: .92rem; }
+
+    section { padding: 3rem 0; border-top: 1px solid var(--line); }
+    h2 { margin: 0 0 1.2rem; font-size: clamp(1.5rem, 3.5vw, 2rem); letter-spacing: -.03em; }
+    .rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1.6rem 2.5rem; margin: 0; padding: 0; list-style: none; }
+    .rules strong { display: block; }
+    .rules code { font-size: .9rem; color: var(--risk); }
+    .rules p { margin: .25rem 0 0; color: var(--muted); }
+
+    table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+    th, td { text-align: left; padding: .6rem .75rem; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 600; }
+    .tag { font-weight: 650; }
+    .tag.blocked { color: var(--risk); }
+    .tag.allowed { color: var(--safe); }
+    .table-wrap { overflow-x: auto; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+    .note { color: var(--muted); max-width: 44rem; }
+    ol.install { padding-left: 1.3rem; max-width: 44rem; }
+    ol.install li { margin: .4rem 0; }
+    footer { padding: 2rem 0 3rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .95rem; display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; }
+
+    @media (max-width: 720px) { .shots { grid-template-columns: 1fr; } nav .links { display: none; } }
   </style>
 </head>
 <body>
   <div class="shell">
-    <header><a href="https://github.com/ayimstewart/phishing-checker">Phishing Form Checker</a></header>
-    <main>
-      <h1>Browser test results in Excel</h1>
-      <p>Open the workbook in Excel. Change the <strong>Lab filter</strong> on the <strong>Overview</strong> sheet to update the chart. The data tabs record the controlled trials and the public sign-in page observations.</p>
-      <a class="download" href="phishing-checker-results.xlsx" download>Download Excel workbook</a>
+    <nav>
+      <a href="./">Phishing Form Checker</a>
+      <div class="links">
+        <a href="#rules">What it checks</a>
+        <a href="#results">Test results</a>
+        <a href="https://github.com/ayimstewart/phishing-checker">Source code</a>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <h1>Know where your password is going before you press Sign in.</h1>
+      <p class="lede">A Chrome extension that reads the destination of every password form, not the password. If a form posts to <span class="url">pay<span class="swap">pa1</span>.com</span>, another site, or a hidden redirect, it stops the submission and tells you why.</p>
+      <div class="actions">
+        <a class="button primary" href="https://github.com/ayimstewart/phishing-checker/releases/latest">Download the extension</a>
+        <a class="button" href="https://github.com/ayimstewart/phishing-checker">View on GitHub</a>
+      </div>
+    </header>
+
+    <div class="shots">
       <figure>
-        <img src="screenshots/excel-chart.png" alt="Excel chart of seven controlled trials with five blocked and two allowed submissions">
-        <figcaption>Controlled lab outcomes with all cases selected.</figcaption>
+        <img src="screenshots/popup-risky.png" width="360" height="426" alt="Toolbar popup warning not to enter a password because the form sends to another origin and points to paypa1.example">
+        <figcaption>The toolbar check lists every destination the form can send to.</figcaption>
       </figure>
-      <footer>
-        <a href="results.json">Raw results</a>
-        <a href="https://github.com/ayimstewart/phishing-checker/blob/main/RESEARCH.md">Related projects</a>
-        <a href="https://github.com/ayimstewart/phishing-checker/blob/main/ROADMAP.md">Update plan</a>
-        <a href="https://github.com/ayimstewart/phishing-checker/releases/latest">Download extension</a>
-      </footer>
-    </main>
+      <figure>
+        <img src="screenshots/02-lookalike-blocked.png" width="900" height="620" alt="In-page dialog titled Submission blocked, naming the form destination and the lookalike redirect host paypa1.example">
+        <figcaption>With blocking on, a flagged submission never leaves the page.</figcaption>
+      </figure>
+    </div>
+
+    <section id="rules">
+      <h2>What it checks</h2>
+      <ul class="rules">
+        <li><strong>Lookalike domains</strong><p>Digit-for-letter swaps of known brands, such as <code>g00gle</code> or <code>micr0soft</code>, on the page or the form destination.</p></li>
+        <li><strong>Different destination</strong><p>The form posts to another origin than the page you are looking at.</p></li>
+        <li><strong>Redirect hints</strong><p><code>next</code>, <code>redirect</code>, and <code>return_url</code> parameters that point off-site.</p></li>
+        <li><strong>Unencrypted forms</strong><p>A password form that posts over plain HTTP to anything but localhost.</p></li>
+        <li><strong>Redirect chains</strong><p>The page loaded after two or more redirects, a common link-shortener pattern.</p></li>
+        <li><strong>Private by design</strong><p>No network requests, no analytics, no remote code. Password values are never read.</p></li>
+      </ul>
+    </section>
+
+    <section id="results">
+      <h2>Browser test results</h2>
+      <p class="note">Playwright loads the real extension in Chromium and submits a practice form seven ways. All seven checks pass. Blocked cases sent no <code>POST</code>.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Case</th><th scope="col">Expected</th><th scope="col">Observed</th></tr></thead>
+          <tbody>
+            <tr><td>Normal same-origin form</td><td>Allowed</td><td class="tag allowed">Allowed</td></tr>
+            <tr><td>Different-origin destination</td><td>Blocked</td><td class="tag blocked">Blocked</td></tr>
+            <tr><td>Lookalike in form URL</td><td>Blocked</td><td class="tag blocked">Blocked</td></tr>
+            <tr><td>Lookalike in page URL</td><td>Blocked</td><td class="tag blocked">Blocked</td></tr>
+            <tr><td>Two HTTP redirects</td><td>Blocked</td><td class="tag blocked">Blocked</td></tr>
+            <tr><td>Relative redirect hint</td><td>Allowed</td><td class="tag allowed">Allowed</td></tr>
+            <tr><td>Direct lookalike destination</td><td>Blocked</td><td class="tag blocked">Blocked</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Read-only visits to the GitHub, WordPress.org and PyPI sign-in pages each found one same-origin password form with no warnings. Get the <a href="results.json">raw results</a> or the <a href="phishing-checker-results.xlsx" download>Excel workbook</a>.</p>
+    </section>
+
+    <section id="install">
+      <h2>Install</h2>
+      <ol class="install">
+        <li>Download the ZIP from the <a href="https://github.com/ayimstewart/phishing-checker/releases/latest">latest release</a> and extract it.</li>
+        <li>Open <code>chrome://extensions</code>, turn on <strong>Developer mode</strong>, and choose <strong>Load unpacked</strong>.</li>
+        <li>Select the <code>extension</code> folder, then click the toolbar icon on any sign-in page.</li>
+      </ol>
+    </section>
+
+    <footer>
+      <a href="https://github.com/ayimstewart/phishing-checker">Source on GitHub</a>
+      <a href="https://github.com/ayimstewart/phishing-checker/blob/main/PRIVACY.md">Privacy</a>
+      <a href="https://github.com/ayimstewart/phishing-checker/blob/main/ROADMAP.md">Roadmap</a>
+    </footer>
   </div>
 </body>
 </html>
