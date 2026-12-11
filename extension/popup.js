@@ -32,7 +32,7 @@ async function init() {
         `Password forms checked: ${forms.length}` : "No standard password form found in this page.";
       results.replaceChildren(...forms.map((form) => {
         const item = document.createElement("li");
-        const destination = form.destinationOrigin ?? "Unknown destination";
+        const destination = form.destinationOrigins.join(", ") || "Unknown destination";
         item.textContent = `${destination}. ${form.warnings.join(" ") || "No rules matched."}`;
         return item;
       }));

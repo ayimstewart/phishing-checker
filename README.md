@@ -2,12 +2,12 @@
 
 A Chrome Manifest V3 extension that checks password-form destinations for lookalikes, unexpected origins, and redirect indicators. Use the toolbar popup for a one-time inspection, or enable blocking for an HTTPS hostname you choose.
 
-[Animated test results](https://ayimstewart.github.io/phishing-checker/) · [Extension release](https://github.com/ayimstewart/phishing-checker/releases/latest) · [Update plan](ROADMAP.md) · [Privacy](PRIVACY.md)
+[Excel test results](https://ayimstewart.github.io/phishing-checker/) · [Extension release](https://github.com/ayimstewart/phishing-checker/releases/latest) · [Update plan](ROADMAP.md) · [Related projects](RESEARCH.md) · [Privacy](PRIVACY.md)
 
 ## Install and use
 
 1. Download the extension ZIP from the [latest GitHub release](https://github.com/ayimstewart/phishing-checker/releases/latest) and extract it. From a repository checkout, use the `extension` folder directly.
-2. In Chrome, open `chrome://extensions`, turn on **Developer mode**, and choose **Load unpacked**. Select the folder containing `manifest.json`. If you already loaded the project folder, click **Reload** and confirm version **1.2.0**.
+2. In Chrome, open `chrome://extensions`, turn on **Developer mode**, and choose **Load unpacked**. Select the folder containing `manifest.json`. If you already loaded the project folder, click **Reload** and confirm version **1.2.1**.
 3. Open a web page. From Chrome’s Extensions menu, click **Phishing Form Checker**, then **Check this page** to see password-form destinations and matched rules.
 4. To enable submission blocking for the current HTTPS hostname, choose **Enable on this site**, accept Chrome’s site permission prompt, and reload the web page. Use **Disable on this site** in the same popup to turn protection off.
 
@@ -55,7 +55,9 @@ An origin consists of the URL's scheme, host, and port. Even on the same compute
 
 The seven controlled browser checks produced five blocked attempts with no `POST` and two allowed submissions with empty bodies. Read-only visits to GitHub, WordPress.org, and PyPI found one visible same-origin password form each. The source and observations are in [the browser test runner](tests/measure.py) and [the raw results](docs/results.json). Public-page requests were limited to `GET` and `HEAD`, and the test submitted no credentials.
 
-With Python and Playwright installed, stop the local server and run `python tests/measure.py --date YYYY-MM-DD` to repeat the local tests. Add `--live` to repeat the read-only observations. The runner writes `docs/results.json` and `docs/results-data.js`. Open `docs/index.html` to view the report offline. The report respects the browser’s reduced-motion setting. [Playwright installation](https://playwright.dev/python/docs/intro)
+Open [the results workbook](docs/phishing-checker-results.xlsx) in Excel and change **Lab filter** on the **Overview** tab. The native chart updates from the test data. The **Lab tests** and **Public pages** tabs contain the source observations.
+
+With Python and Playwright installed, stop the local server and run `python tests/measure.py --date YYYY-MM-DD` to repeat the local tests. Add `--live` to repeat the read-only observations. The runner writes `docs/results.json`. On Windows with desktop Excel installed, run `./tools/build_excel.ps1` in PowerShell to refresh the workbook and its preview. [Playwright installation](https://playwright.dev/python/docs/intro)
 
 ### Successful local submission
 

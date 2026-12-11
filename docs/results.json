@@ -58,7 +58,9 @@
       "status": 200,
       "forms": [
         {
-          "destinationOrigin": "https://github.com",
+          "destinationOrigins": [
+            "https://github.com"
+          ],
           "warnings": []
         }
       ],
@@ -70,7 +72,9 @@
       "status": 200,
       "forms": [
         {
-          "destinationOrigin": "https://login.wordpress.org",
+          "destinationOrigins": [
+            "https://login.wordpress.org"
+          ],
           "warnings": []
         }
       ],
@@ -82,7 +86,9 @@
       "status": 200,
       "forms": [
         {
-          "destinationOrigin": "https://pypi.org",
+          "destinationOrigins": [
+            "https://pypi.org"
+          ],
           "warnings": []
         }
       ],

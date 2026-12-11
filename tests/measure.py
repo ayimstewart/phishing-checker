@@ -34,6 +34,10 @@ def run_lab(browser):
     requests = []
     page.on("request", lambda request: requests.append(request))
     page.on("dialog", lambda dialog: (alerts.append(dialog.message), dialog.accept()))
+    page.goto(LAB + "/")
+    form = read_forms(page)[0]
+    assert set(form["destinationOrigins"]) == {LAB, "http://localhost:8765"}
+    assert any("lookalike redirect host" in warning for warning in form["warnings"])
     cases = [
         ("Normal same-origin form", "/", "Normal submission", ""),
         ("Different-origin destination", "/", "Different-origin destination", "another origin"),
@@ -67,8 +71,12 @@ def run_lab(browser):
     return observations
 
 
-def observe_public_pages(chromium):
+def read_forms(page):
     rules = (EXTENSION / "rules.js").read_text(encoding="ascii")
+    return page.evaluate(f"() => {{ {rules}; return phishingFormRules.inspectPage(); }}")
+
+
+def observe_public_pages(chromium):
     observations = []
     browser = chromium.launch(channel="chromium")
     try:
@@ -83,7 +91,7 @@ def observe_public_pages(chromium):
                     response = page.goto(url, wait_until="domcontentloaded", timeout=15000)
                     row["status"] = response.status
                     if response.ok and urlsplit(page.url).hostname == urlsplit(url).hostname:
-                        row["forms"] = page.evaluate(f"() => {{ {rules}; return phishingFormRules.inspectPage(); }}")
+                        row["forms"] = read_forms(page)
                         row["observed"] = True
                 except Error:
                     pass
@@ -113,8 +121,7 @@ def main():
         live = observe_public_pages(playwright.chromium) if args.live else []
     report = {"date": args.date, "lab": lab, "publicPages": live}
     data = json.dumps(report, indent=2)
-    (ROOT / "docs" / "results.json").write_text(data + "\n", encoding="utf-8")
-    (ROOT / "docs" / "results-data.js").write_text(f"globalThis.labResults = {data};\n", encoding="utf-8")
+    (ROOT / "docs" / "results.json").write_text(data + "\n", encoding="utf-8", newline="\n")
     print(data)
     if not all(case["passed"] for case in lab):
         raise SystemExit("A controlled browser check failed.")

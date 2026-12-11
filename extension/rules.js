@@ -84,15 +84,19 @@
   }
 
   function inspectPage() {
+    const controls = Array.from(document.querySelectorAll("button, input[type=image], input[type=submit]"))
+      .filter((field) => !field.matches(":disabled") &&
+        (field.type === "submit" || field.type === "image"));
     return Array.from(document.forms).filter(isPasswordForm).map((form) => {
-      const submitter = Array.from(form.elements).find(
-        (field) => !field.disabled && (field.type === "submit" || field.type === "image")
-      );
-      const { warnings, destination } = checkForm(form, submitter);
-      return {
-        destinationOrigin: destination && isWebUrl(destination) ? destination.origin : null,
-        warnings: Array.from(warnings),
-      };
+      const submitters = controls.filter((field) => field.form === form);
+      const destinations = new Set();
+      const matches = new Set();
+      for (const submitter of submitters.length ? submitters : [null]) {
+        const { warnings, destination } = checkForm(form, submitter);
+        if (destination && isWebUrl(destination)) destinations.add(destination.origin);
+        for (const warning of warnings) matches.add(warning);
+      }
+      return { destinationOrigins: Array.from(destinations), warnings: Array.from(matches) };
     });
   }
 
