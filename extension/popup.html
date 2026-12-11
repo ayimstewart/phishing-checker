@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phishing Form Checker</title>
+  <link rel="stylesheet" href="popup.css">
+  <script src="popup.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="icons/48.png" width="32" height="32" alt="">
+      <h1>Phishing Form Checker</h1>
+    </header>
+    <p class="host" id="host">Opening tab…</p>
+    <button type="button" id="check" disabled>Check this page</button>
+    <p id="summary" role="status">Checks password-form destinations in this tab.</p>
+    <ul id="results" hidden></ul>
+    <section aria-labelledby="protection-title">
+      <h2 id="protection-title">Submission protection</h2>
+      <p id="protection-status" role="status"></p>
+      <button type="button" class="secondary" id="toggle" hidden></button>
+    </section>
+  </main>
+</body>
+</html>

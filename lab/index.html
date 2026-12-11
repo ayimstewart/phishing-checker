@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Local form lab</title>
+<h1>Local form lab</h1>
+<p>Type a made-up value such as demo-only.</p>
+<form action="/done" method="post" autocomplete="off">
+  <label>Practice password <input type="password" required></label>
+  <p><button type="submit">Normal submission</button></p>
+  <p><button type="submit" formaction="http://localhost:8765/done">
+    Different-origin destination
+  </button></p>
+  <p><button type="submit"
+    formaction="/done?next=https%3A%2F%2Fpaypa1.example%2F">
+    Lookalike redirect hint
+  </button></p>
+</form>
+</html>

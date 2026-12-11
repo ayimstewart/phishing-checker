@@ -1,0 +1,124 @@
+"""Record controlled browser checks and, optionally, read-only public page observations."""
+
+import argparse
+import json
+import sys
+import threading
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit
+
+from playwright.sync_api import Error, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+EXTENSION = ROOT / "extension"
+LAB = "http://127.0.0.1:8765"
+PUBLIC_PAGES = {
+    "GitHub": "https://github.com/login",
+    "WordPress.org": "https://login.wordpress.org/",
+    "PyPI": "https://pypi.org/account/login/",
+    "phpBB": "https://www.phpbb.com/community/ucp.php?mode=login",
+}
+
+sys.path.insert(0, str(ROOT / "lab"))
+from server import LabHandler, ThreadingHTTPServer
+
+
+def run_lab(browser):
+    browser.route("**/*", lambda route: (
+        route.continue_() if route.request.url.startswith(LAB + "/") else route.abort()
+    ))
+    page = browser.pages[0]
+    page.set_default_timeout(6000)
+    alerts = []
+    requests = []
+    page.on("request", lambda request: requests.append(request))
+    page.on("dialog", lambda dialog: (alerts.append(dialog.message), dialog.accept()))
+    cases = [
+        ("Normal same-origin form", "/", "Normal submission", ""),
+        ("Different-origin destination", "/", "Different-origin destination", "another origin"),
+        ("Lookalike in form URL", "/", "Lookalike redirect hint", "lookalike redirect host"),
+        ("Lookalike in page URL", "/?next=https%3A%2F%2Fpaypa1.example%2F", "Normal submission", "lookalike redirect host"),
+        ("Two HTTP redirects", "/start", "Normal submission", "multiple redirects"),
+        ("Relative redirect hint", "/?next=%2Fdone", "Normal submission", ""),
+        ("Direct lookalike destination", "/", "Normal submission", "lookalike hostname"),
+    ]
+    observations = []
+    for label, path, button, reason in cases:
+        page.goto(LAB + path)
+        page.get_by_label("Practice password").fill("demo-only")
+        if label == "Direct lookalike destination":
+            page.locator("form").evaluate("form => form.action = 'https://paypa1.example/'")
+        alerts.clear()
+        requests.clear()
+        page.get_by_role("button", name=button).click()
+        posts = [request for request in requests if request.method == "POST"]
+        if reason:
+            passed = len(alerts) == 1 and reason in alerts[0] and not posts
+        else:
+            passed = not alerts and len(posts) == 1 and not posts[0].post_data and (
+                page.locator("body").inner_text() == "Demo submission reached the local server."
+            )
+        observations.append({
+            "case": label, "expected": "blocked" if reason else "allowed",
+            "observed": "blocked" if alerts else "allowed" if posts else "unknown",
+            "posts": len(posts), "passed": passed,
+        })
+    return observations
+
+
+def observe_public_pages(chromium):
+    rules = (EXTENSION / "rules.js").read_text(encoding="ascii")
+    observations = []
+    browser = chromium.launch(channel="chromium")
+    try:
+        for name, url in PUBLIC_PAGES.items():
+            with browser.new_context(service_workers="block") as context:
+                context.route("**/*", lambda route: (
+                    route.continue_() if route.request.method in {"GET", "HEAD"} else route.abort()
+                ))
+                page = context.new_page()
+                row = {"site": name, "url": url, "status": None, "forms": [], "observed": False}
+                try:
+                    response = page.goto(url, wait_until="domcontentloaded", timeout=15000)
+                    row["status"] = response.status
+                    if response.ok and urlsplit(page.url).hostname == urlsplit(url).hostname:
+                        row["forms"] = page.evaluate(f"() => {{ {rules}; return phishingFormRules.inspectPage(); }}")
+                        row["observed"] = True
+                except Error:
+                    pass
+                observations.append(row)
+    finally:
+        browser.close()
+    return observations
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--live", action="store_true", help="Observe the three listed public login pages with GET/HEAD only.")
+    parser.add_argument("--date", required=True, help="Observation date in YYYY-MM-DD format.")
+    args = parser.parse_args()
+    with sync_playwright() as playwright:
+        with TemporaryDirectory() as profile, ThreadingHTTPServer(("127.0.0.1", 8765), LabHandler) as server:
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                with playwright.chromium.launch_persistent_context(
+                    profile, channel="chromium", headless=True,
+                    args=[f"--disable-extensions-except={EXTENSION}", f"--load-extension={EXTENSION}"],
+                ) as browser:
+                    lab = run_lab(browser)
+            finally:
+                server.shutdown()
+        live = observe_public_pages(playwright.chromium) if args.live else []
+    report = {"date": args.date, "lab": lab, "publicPages": live}
+    data = json.dumps(report, indent=2)
+    (ROOT / "docs" / "results.json").write_text(data + "\n", encoding="utf-8")
+    (ROOT / "docs" / "results-data.js").write_text(f"globalThis.labResults = {data};\n", encoding="utf-8")
+    print(data)
+    if not all(case["passed"] for case in lab):
+        raise SystemExit("A controlled browser check failed.")
+
+
+if __name__ == "__main__":
+    main()
